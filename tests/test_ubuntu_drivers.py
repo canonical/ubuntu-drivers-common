@@ -191,6 +191,11 @@ class DetectTest(unittest.TestCase):
         os.environ["UBUNTU_DRIVERS_DETECT_DIR"] = self.plugin_dir
         os.environ["UBUNTU_DRIVERS_SYS_DIR"] = self.umockdev.get_sys_dir()
 
+        # recommendations must not depend on how the test machine booted
+        uefi = patch("UbuntuDrivers.detect._system_is_uefi", return_value=False)
+        uefi.start()
+        self.addCleanup(uefi.stop)
+
     def tearDown(self):
         shutil.rmtree(self.plugin_dir)
 
@@ -283,6 +288,28 @@ class DetectTest(unittest.TestCase):
         self.assertFalse(
             detect._is_nv_allowing_runtimepm_supported(alias("FFFF"), "580")
         )
+
+    def test_nvidia_fbdev_console_takeover(self):
+        """_nvidia_fbdev_console_takeover() is True from the 570 series on"""
+        fb = UbuntuDrivers.detect._nvidia_fbdev_console_takeover
+        for pkg in (
+            "nvidia-driver-570",
+            "nvidia-driver-575-open",
+            "nvidia-driver-580",
+            "nvidia-driver-580-open",
+            "nvidia-driver-580-server",
+        ):
+            self.assertTrue(fb(pkg), "%s should have fbdev console takeover" % pkg)
+        for pkg in (
+            "nvidia-driver-470",
+            "nvidia-driver-535",
+            "nvidia-driver-535-server",
+            "nvidia-driver-545",
+            "nvidia-driver-550",
+            "nvidia-340",
+            "not-nvidia",
+        ):
+            self.assertFalse(fb(pkg), "%s should NOT have fbdev console takeover" % pkg)
 
     @unittest.skipUnless(os.path.isdir("/sys/devices"), "no /sys dir on this system")
     def test_system_modaliases_system(self):
@@ -619,6 +646,41 @@ class DetectTest(unittest.TestCase):
         self.assertIn(
             "midr-wasabi", devices[res["midr-wasabi"]["midr_syspath"]]["drivers"]
         )
+
+    def test_system_driver_packages_uefi_recommends_fbdev_driver(self):
+        """system_driver_packages() on UEFI recommends a driver with fbdev"""
+
+        chroot = aptdaemon.test.Chroot()
+        try:
+            chroot.setup()
+            chroot.add_test_repository()
+            archive = gen_fakearchive()
+            for version, support in (("535", "LTSB"), ("580", "NFB")):
+                archive.create_deb(
+                    "nvidia-driver-" + version,
+                    dependencies={"Depends": "xorg-video-abi-4"},
+                    extra_tags={
+                        "Modaliases": "nv(pci:v000010DEd000010C3sv*sd*bc03sc*i*)",
+                        "Support": support,
+                    },
+                )
+            chroot.add_repository(archive.path, True, False)
+            cache = apt_pkg.Cache(None)
+
+            res = {}
+            for uefi in (False, True):
+                with patch("UbuntuDrivers.detect._system_is_uefi", return_value=uefi):
+                    res[uefi] = UbuntuDrivers.detect.system_driver_packages(
+                        cache, sys_path=self.umockdev.get_sys_dir()
+                    )
+        finally:
+            chroot.remove()
+
+        # The LTSB branch 535 is recommended, unless it has no fbdev on UEFI
+        self.assertTrue(res[False]["nvidia-driver-535"]["recommended"])
+        self.assertFalse(res[False]["nvidia-driver-580"]["recommended"])
+        self.assertFalse(res[True]["nvidia-driver-535"]["recommended"])
+        self.assertTrue(res[True]["nvidia-driver-580"]["recommended"])
 
     def test_system_driver_packages_chroot_support_branch(self):
         """system_driver_packages() LTSB vs NFB"""
