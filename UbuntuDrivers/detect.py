@@ -2872,7 +2872,9 @@ def _resolve_nvidia_module_path_for_kernel(
 ) -> Optional[str]:
     """Return the path to the NVIDIA kernel module for a given kernel version, if present.
 
-    Uses find to search for nvidia.ko* files in the kernel modules directory.
+    Asks modinfo which file the "nvidia" module name resolves to for that kernel.
+    The modules directory can also hold modules and signature files (nvidia.ko.sig)
+    of driver series that are not in use.
     """
 
     if not kernel_version:
@@ -2886,17 +2888,18 @@ def _resolve_nvidia_module_path_for_kernel(
         logging.debug(f"Module directory {modules_dir} does not exist")
         return None
 
-    # Use find to locate nvidia.ko* files (including compressed variants)
-    result = subprocess.check_output(
-        ["find", modules_dir, "-name", "nvidia.ko*", "-type", "f"],
-        universal_newlines=True,
-        stderr=subprocess.DEVNULL,
-    )
+    try:
+        module_path = subprocess.check_output(
+            ["modinfo", "-k", kernel_version, "-n", "nvidia"],
+            universal_newlines=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError) as e:
+        logging.debug(f"Exception in next boot module path check: {e}")
+        module_path = ""
 
-    # Get the first match if any
-    matches = result.strip().split("\n")
-    if matches and matches[0]:
-        return matches[0]
+    if module_path:
+        return module_path
 
     logging.debug("_resolve_nvidia_module_path_for_kernel() returned None")
     return None
