@@ -1125,6 +1125,18 @@ def system_driver_packages(
                 lookup_cache[key] = value
         nvidia_packages.sort(key=functools.cmp_to_key(_cmp_gfx_alternatives))
         recommended_pkg = nvidia_packages[-1]
+        # On UEFI, skip a driver without fbdev console takeover (before the 570
+        # series). It leaves the EFI framebuffer in place, and a Wayland desktop
+        # stays black until a VT switch. Prefer the best desktop driver with it.
+        if _system_is_uefi() and not _nvidia_fbdev_console_takeover(recommended_pkg):
+            fbdev_pkgs = [
+                p
+                for p in nvidia_packages
+                if _nvidia_fbdev_console_takeover(p)
+                and not NvidiaPkgNameInfo(p).is_server()
+            ]
+            if fbdev_pkgs:
+                recommended_pkg = fbdev_pkgs[-1]
         # Prioritize a custom-configured driver if one applies. The match is
         # intentionally done on the exact package name, so a custom entry of
         # "595" pins "nvidia-driver-595" and never falls back to the "-open"
@@ -2336,6 +2348,23 @@ def _get_fit_level_gpgpu(x: str) -> int:
         if re.search(r"(\d{3})-open$", x):
             return 0
     return 0
+
+
+def _system_is_uefi() -> bool:
+    """Return True if the system booted with UEFI."""
+    return os.path.isdir("/sys/firmware/efi")
+
+
+def _nvidia_fbdev_console_takeover(pkg_name: str) -> bool:
+    """Return True if the driver takes over the console with fbdev by default.
+
+    nvidia-drm turns fbdev on by default from the 570 series, if modeset=1 is set.
+    Earlier series have the option, but it is off unless the system sets it.
+    See chapter 8 (Common Problems) of the NVIDIA README:
+    https://download.nvidia.com/XFree86/Linux-x86_64/570.124.04/README/commonproblems.html
+    """
+    info = NvidiaPkgNameInfo(pkg_name)
+    return info.is_valid and info.get_major_version() >= 570
 
 
 def _cmp_gfx_alternatives(x: str, y: str) -> int:
