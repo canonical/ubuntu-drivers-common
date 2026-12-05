@@ -17,7 +17,7 @@ import sys
 import os
 import logging
 import apt_pkg
-from typing import Optional, Any, Dict
+from typing import Optional, Any, Dict, List
 
 from functools import cmp_to_key
 import UbuntuDrivers.detect
@@ -234,6 +234,45 @@ def command_devices(args: Config) -> Optional[int]:
     return None
 
 
+def _kernel_modules_extra_to_add(cache: Any, to_install: List[str]) -> List[str]:
+    """Return missing linux-modules-extra-<kver> packages for new kernels.
+
+    Uses a temporary DepCache to find uninstalled linux-image-<kver>-generic
+    packages pulled in by to_install, and returns the matching -extra package
+    names. Best-effort: returns [] on error so installs are never blocked.
+    """
+    try:
+        depcache = apt_pkg.DepCache(cache)
+        for name in to_install:
+            try:
+                depcache.mark_install(cache[name])
+            except KeyError:
+                pass
+        added = []
+        for pkg in cache.packages:
+            if not (
+                pkg.name.startswith("linux-image-") and pkg.name.endswith("-generic")
+            ):
+                continue
+            if not depcache.marked_install(pkg):
+                continue
+            kver = pkg.name[len("linux-image-") :]
+            extra_name = "linux-modules-extra-" + kver
+            try:
+                extra_pkg = cache[extra_name]
+            except KeyError:
+                continue
+            # Only add -extra if it is not installed or queued already.
+            if extra_pkg.current_ver is None and extra_name not in to_install:
+                added.append(extra_name)
+        return added
+    except Exception as exc:  # best-effort; never block the install
+        sys.stderr.write(
+            "ubuntu-drivers: could not compute kernel modules-extra: %s\n" % exc
+        )
+        return []
+
+
 def command_install(args: Config) -> Optional[int]:
     """Install drivers that are appropriate for your hardware."""
     apt_pkg.init_config()
@@ -276,6 +315,18 @@ def command_install(args: Config) -> Optional[int]:
 
     if is_nvidia:
         UbuntuDrivers.detect.nvidia_desktop_pre_installation_hook(to_install)
+
+    # Prebuilt driver packages depend on linux-image-<kver>, which only suggests
+    # linux-modules-extra-<kver>. Install -extra too, so that drivers needed to
+    # mount the root disk (for example pata_atiixp) exist on the new kernel.
+    modules_extra = _kernel_modules_extra_to_add(cache, to_install)
+    if modules_extra:
+        print(
+            "ubuntu-drivers: this driver pulls in a new kernel; also installing "
+            "its modules-extra so boot-critical storage drivers are present: "
+            + " ".join(modules_extra)
+        )
+        to_install = to_install + modules_extra
 
     ret = subprocess.call(
         ["apt-get", "install", "-o", "DPkg::options::=--force-confnew", "-y"]
@@ -662,10 +713,12 @@ def install(config: Config, **kwargs: Any) -> None:
     if kwargs.get("driver"):
         config.driver_string = "".join(kwargs.get("driver"))  # type: ignore[arg-type]
 
+    # Click ignores command return values. Pass on the exit status of apt, so
+    # that a failed install does not exit 0.
     if config.gpgpu:
-        install_gpgpu(config)
+        sys.exit(install_gpgpu(config) or 0)
     else:
-        command_install(config)
+        sys.exit(command_install(config) or 0)
 
 
 @greet.command()
