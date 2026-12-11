@@ -13,6 +13,7 @@ from unittest.mock import patch
 import apt_pkg
 import gi
 
+from UbuntuDrivers import detect
 from UbuntuDrivers.service import drivers_service
 
 import testarchive
@@ -700,9 +701,45 @@ def _gen_fakearchive_with_kernel():
 class PackagesFieldIntegrationTests(unittest.TestCase):
     """End-to-end tests of the packages/gpgpu_packages fields"""
 
+    new_abi = "5.4.0-26-generic"
+
     @classmethod
     def setUpClass(cls):
         cls._archive, cls._installed, _ = _gen_fakearchive_with_kernel()
+        cls._installed.append(cls._archive.create_deb("linux-headers-generic"))
+        for version in ("1", "2"):
+            deb = cls._archive.create_deb(
+                "linux-lowlatency-hwe-24.04",
+                version=version,
+                dependencies={
+                    "Depends": f"linux-image-generic (= {version}), linux-headers-generic"
+                },
+                update_index=False,
+            )
+            if version == "1":
+                cls._installed.append(deb)
+        image = f"linux-image-{cls.new_abi}"
+        extras = f"linux-modules-extra-{cls.new_abi}"
+        nvidia = f"linux-modules-nvidia-450-{cls.new_abi}"
+        cls._archive.create_deb(extras, update_index=False)
+        cls._archive.create_deb(
+            image, dependencies={"Suggests": extras}, update_index=False
+        )
+        cls._archive.create_deb(
+            nvidia, dependencies={"Depends": image}, update_index=False
+        )
+        cls._archive.create_deb(
+            "linux-modules-nvidia-450-generic",
+            version="2",
+            dependencies={"Depends": nvidia},
+            update_index=False,
+        )
+        cls._archive.create_deb(
+            "linux-image-generic",
+            version="2",
+            dependencies={"Depends": f"{image}, {extras}"},
+            update_index=False,
+        )
         cls._archive.create_deb("nvidia-driver-lrm-450")
         cls._chroot = _AptChroot()
         cls._chroot.setup(cls._archive, installed=cls._installed)
@@ -742,6 +779,7 @@ class PackagesFieldIntegrationTests(unittest.TestCase):
                     "nvidia-driver-lrm-450",
                     "nvidia-driver-450",
                     "linux-modules-nvidia-450-generic",
+                    "linux-lowlatency-hwe-24.04",
                 ]
             ),
         )
@@ -749,7 +787,13 @@ class PackagesFieldIntegrationTests(unittest.TestCase):
         # package itself is dropped in favor of its LRM/modules packages.
         self.assertEqual(
             sorted(by_name["nvidia-driver-450"]["gpgpu_packages"]),
-            sorted(["nvidia-driver-lrm-450", "linux-modules-nvidia-450-generic"]),
+            sorted(
+                [
+                    "nvidia-driver-lrm-450",
+                    "linux-modules-nvidia-450-generic",
+                    "linux-lowlatency-hwe-24.04",
+                ]
+            ),
         )
         self.assertEqual(
             by_name["nvidia-driver-390"]["packages"], ["nvidia-driver-390"]
@@ -758,6 +802,54 @@ class PackagesFieldIntegrationTests(unittest.TestCase):
             by_name["nvidia-driver-390"]["gpgpu_packages"], ["nvidia-driver-390"]
         )
 
+    def test_prebuilt_install_pulls_in_matching_kernel_extras(self):
+        cache = apt_pkg.Cache(None)
+        sys_path = self._umockdev.get_sys_dir()
+        desktop = detect.get_desktop_package_list(
+            cache, sys_path=sys_path, driver_string="nvidia:450"
+        )
+        gpgpu = detect.gpgpu_install_filter(
+            cache,
+            False,
+            detect.system_gpgpu_driver_packages(cache, sys_path),
+            "nvidia:450",
+        )
+        root = self._chroot.path
+        for mode, packages, options in (
+            ("desktop", desktop, []),
+            ("gpgpu", gpgpu, ["--no-install-recommends"]),
+        ):
+            with self.subTest(mode=mode):
+                result = subprocess.run(
+                    [
+                        "apt-get",
+                        "--simulate",
+                        "--no-install-suggests",
+                        "-o",
+                        f"Dir={root}",
+                        "-o",
+                        f"Dir::State::status={root}/var/lib/dpkg/status",
+                        *options,
+                        "install",
+                        *packages,
+                    ],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    env={**os.environ, "LC_ALL": "C"},
+                )
+                selected = {
+                    line.split()[1]
+                    for line in result.stdout.splitlines()
+                    if line.startswith("Inst ")
+                }
+                for prefix in (
+                    "linux-image-",
+                    "linux-modules-nvidia-450-",
+                    "linux-modules-extra-",
+                ):
+                    self.assertIn(prefix + self.new_abi, selected, result.stdout)
+
 
 class PackagesFieldAlreadyInstalledIntegrationTests(unittest.TestCase):
     """D-Bus result reflects the complete install set"""
@@ -765,6 +857,18 @@ class PackagesFieldAlreadyInstalledIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls._archive, cls._installed, modules_deb = _gen_fakearchive_with_kernel()
+        # Image-only install: the image meta is upgradable and its parent is available.
+        cls._archive.create_deb(
+            "linux-image-generic",
+            version="2",
+            dependencies={"Depends": "linux-image-5.4.0-25-generic"},
+            update_index=False,
+        )
+        cls._archive.create_deb(
+            "linux-generic",
+            dependencies={"Depends": "linux-image-generic"},
+            update_index=False,
+        )
         lrm_deb = cls._archive.create_deb("nvidia-driver-lrm-450")
         cls._chroot = _AptChroot()
         cls._chroot.setup(
@@ -804,12 +908,17 @@ class PackagesFieldAlreadyInstalledIntegrationTests(unittest.TestCase):
                     "nvidia-driver-lrm-450",
                     "nvidia-driver-450",
                     "linux-modules-nvidia-450-generic",
+                    "linux-image-generic",
                 ]
             ),
         )
         self.assertEqual(
             sorted(by_name["nvidia-driver-450"]["gpgpu_packages"]),
-            sorted(["nvidia-driver-lrm-450", "linux-modules-nvidia-450-generic"]),
+            [
+                "linux-image-generic",
+                "linux-modules-nvidia-450-generic",
+                "nvidia-driver-lrm-450",
+            ],
         )
 
 

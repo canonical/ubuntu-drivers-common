@@ -100,7 +100,11 @@ closed-source variant for this driver.
 `packages` is what `ubuntu-drivers install <name>` would install for this
 driver: the complete install set, not filtered by installed state.
 `gpgpu_packages` is the equivalent for `ubuntu-drivers install --gpgpu
-<name>`. Either list may be empty when the driver would require DKMS.
+<name>`. For prebuilt NVIDIA modules, both lists include the installed kernel
+top-level metapackage when upgradable and not held. Either list may be empty
+when the driver would require DKMS.
+On image-only installs, the same upgrade rule applies to the installed image
+metapackage instead.
 
 The D-Bus service implementation lives in
 `UbuntuDrivers/service/drivers_service.py`. It is activated on demand by
