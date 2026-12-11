@@ -1865,6 +1865,44 @@ def _remove_already_installed(
     return filtered
 
 
+def _include_kernel_image_meta(cache: apt_pkg.Cache, packages: List[str]) -> None:
+    if not any(p.startswith("linux-modules-nvidia-") for p in packages):
+        return
+    name = get_linux_image(cache)
+    if not name:
+        return
+    pkg = cache[name]
+    if not pkg.current_ver or pkg.selected_state == apt_pkg.SELSTATE_HOLD:
+        return
+    parents = []
+    headers = name.replace("linux-image-", "linux-headers-", 1)
+    depcache = apt_pkg.DepCache(cache)
+    for dep in pkg.rev_depends_list:  # type: ignore[attr-defined]
+        parent = dep.parent_pkg
+        if (
+            dep.dep_type_untranslated != "Depends"
+            or dep.parent_ver != parent.current_ver
+        ):
+            continue
+        if not parent.name.startswith("linux-") or not any(
+            d.target_pkg.name == headers
+            for group in dep.parent_ver.depends_list["Depends"]
+            for d in group
+        ):
+            continue
+        parents.append(parent)
+    for parent in parents or [pkg]:
+        candidate = depcache.get_candidate_ver(parent)
+        if not candidate or parent.name in packages:
+            continue
+        if apt_pkg.version_compare(candidate.ver_str, parent.current_ver.ver_str) <= 0:
+            continue
+        if parent.selected_state == apt_pkg.SELSTATE_HOLD:
+            logging.warning("Not upgrading held kernel metapackage %s", parent.name)
+            continue
+        packages.append(parent.name)
+
+
 def already_installed_filter(
     cache: Optional[apt_pkg.Cache],
     packages: Dict[str, PackageInfo],
@@ -1935,6 +1973,8 @@ def already_installed_filter(
     if filter_installed:
         to_install = _remove_already_installed(cache, to_install)
 
+    # Add this after filtering: the image meta is already installed but needs upgrading.
+    _include_kernel_image_meta(cache, to_install)
     logging.debug("to_install_final:  " + str(to_install))
     return to_install
 
