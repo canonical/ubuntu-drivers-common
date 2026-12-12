@@ -141,7 +141,7 @@ class KernelDetection(object):
                     except KeyError:
                         continue
                 # if we are looking for headers, then we are good
-                if target == "meta":
+                if target == "meta" and metapackage:
                     # Let's get the metapackage
                     reverse_dependencies = [
                         dep.parent_pkg.name
