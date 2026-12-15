@@ -681,7 +681,9 @@ def _gen_fakearchive_with_kernel():
     Returns (archive, installed_deb_paths, modules_deb_path)
     """
     a = gen_fakearchive()
-    kernel_image_deb = a.create_deb("linux-image-5.4.0-25-generic")
+    kernel_image_deb = a.create_deb(
+        "linux-image-5.4.0-25-generic", dependencies={"Provides": "linux-image"}
+    )
     kernel_meta_deb = a.create_deb(
         "linux-image-generic",
         dependencies={"Depends": "linux-image-5.4.0-25-generic"},

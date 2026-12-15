@@ -955,15 +955,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -1304,15 +1310,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -1691,15 +1703,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -2091,15 +2109,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -2800,15 +2824,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -3062,14 +3092,18 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-4.15.0-20-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-4.15.0-20-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
             archive.create_deb(
                 "linux-image-5.0.0-27-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe"},
             )
             archive.create_deb(
                 "linux-image-5.0.0-20-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe-edge"},
             )
 
@@ -3260,14 +3294,18 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-4.15.0-20-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-4.15.0-20-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
             archive.create_deb(
                 "linux-image-5.0.0-27-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe"},
             )
             archive.create_deb(
                 "linux-image-5.0.0-20-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe-edge"},
             )
 
@@ -3517,15 +3555,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -3732,15 +3776,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -4087,15 +4137,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -4582,15 +4638,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -5100,15 +5162,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -5451,15 +5519,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -5867,15 +5941,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -6155,15 +6235,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -6572,15 +6658,21 @@ class DetectTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -7317,17 +7409,23 @@ def detect(apt):
             chroot.add_test_repository()
             archive = gen_fakearchive()
             archive.create_deb(
-                "linux-image-3.2.0-23-generic", extra_tags={"Source": "linux"}
+                "linux-image-3.2.0-23-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux"},
             )
             archive.create_deb(
-                "linux-image-3.2.0-33-generic", extra_tags={"Source": "linux"}
+                "linux-image-3.2.0-33-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux"},
             )
             archive.create_deb(
                 "linux-image-3.5.0-18-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-lts-quantal"},
             )
             archive.create_deb(
                 "linux-image-3.5.0-19-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-lts-quantal"},
             )
 
@@ -7429,17 +7527,23 @@ def detect(apt):
             chroot.add_test_repository()
             archive = gen_fakearchive()
             archive.create_deb(
-                "linux-image-3.2.0-23-generic", extra_tags={"Source": "linux"}
+                "linux-image-3.2.0-23-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux"},
             )
             archive.create_deb(
-                "linux-image-3.2.0-33-generic", extra_tags={"Source": "linux"}
+                "linux-image-3.2.0-33-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux"},
             )
             archive.create_deb(
                 "linux-image-3.5.0-18-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-lts-quantal"},
             )
             archive.create_deb(
                 "linux-image-3.5.0-19-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-lts-quantal"},
             )
 
@@ -8232,14 +8336,18 @@ class KernelDectionTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-4.15.0-20-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-4.15.0-20-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
             archive.create_deb(
                 "linux-image-5.0.0-27-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe"},
             )
             archive.create_deb(
                 "linux-image-5.0.0-20-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe-edge"},
             )
 
@@ -8426,16 +8534,24 @@ class KernelDectionTest(unittest.TestCase):
             )
 
             archive.create_deb(
-                "linux-image-3.8.0-3-powerpc-e500", extra_tags={"Source": "linux-ppc"}
+                "linux-image-3.8.0-3-powerpc-e500",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-ppc"},
             )
             archive.create_deb(
-                "linux-image-3.8.0-1-powerpc-smp", extra_tags={"Source": "linux-ppc"}
+                "linux-image-3.8.0-1-powerpc-smp",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-ppc"},
             )
             archive.create_deb(
-                "linux-image-3.5.0-19-powerpc64-smp", extra_tags={"Source": "linux-ppc"}
+                "linux-image-3.5.0-19-powerpc64-smp",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-ppc"},
             )
             archive.create_deb(
-                "linux-image-3.8.0-2-powerpc64-smp", extra_tags={"Source": "linux-ppc"}
+                "linux-image-3.8.0-2-powerpc64-smp",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-ppc"},
             )
 
             archive.create_deb(
@@ -8506,13 +8622,17 @@ class KernelDectionTest(unittest.TestCase):
 
             archive.create_deb(
                 "linux-image-3.5.0-19-lowlatency",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-lowlatency"},
             )
             archive.create_deb(
-                "linux-image-3.5.0-19-generic", extra_tags={"Source": "linux-meta"}
+                "linux-image-3.5.0-19-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-meta"},
             )
             archive.create_deb(
                 "linux-image-3.8.0-0-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-lts-quantal"},
             )
             archive.create_deb(
@@ -8631,13 +8751,17 @@ class KernelDectionTest(unittest.TestCase):
             # Images
             archive.create_deb(
                 "linux-image-5.0.0-27-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe"},
             )
             archive.create_deb(
-                "linux-image-4.15.0-62-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-4.15.0-62-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
             archive.create_deb(
                 "linux-image-5.0.0-20-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe-edge"},
             )
             # Headers
@@ -8764,14 +8888,18 @@ class KernelDectionTest(unittest.TestCase):
 
             # Image packages
             archive.create_deb(
-                "linux-image-4.15.0-20-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-4.15.0-20-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
             archive.create_deb(
                 "linux-image-5.0.0-27-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe"},
             )
             archive.create_deb(
                 "linux-image-5.0.0-20-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe-edge"},
             )
             # Image metapackages
@@ -8905,19 +9033,29 @@ class KernelDectionTest(unittest.TestCase):
                 extra_tags={"Source": "linux-ppc"},
             )
             archive.create_deb(
-                "linux-image-3.8.0-3-powerpc-e500", extra_tags={"Source": "linux-ppc"}
+                "linux-image-3.8.0-3-powerpc-e500",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-ppc"},
             )
             archive.create_deb(
-                "linux-image-3.8.0-1-powerpc-smp", extra_tags={"Source": "linux-ppc"}
+                "linux-image-3.8.0-1-powerpc-smp",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-ppc"},
             )
             archive.create_deb(
-                "linux-image-3.5.0-19-powerpc64-smp", extra_tags={"Source": "linux-ppc"}
+                "linux-image-3.5.0-19-powerpc64-smp",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-ppc"},
             )
             archive.create_deb(
-                "linux-image-3.8.0-2-powerpc64-smp", extra_tags={"Source": "linux-ppc"}
+                "linux-image-3.8.0-2-powerpc64-smp",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-ppc"},
             )
             archive.create_deb(
-                "linux-image-3.0.27-1-ac100", extra_tags={"Source": "linux-ac100"}
+                "linux-image-3.0.27-1-ac100",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-ac100"},
             )
 
             chroot.add_repository(archive.path, True, False)
@@ -8974,18 +9112,22 @@ class KernelDectionTest(unittest.TestCase):
 
             archive.create_deb(
                 "linux-image-3.2.0-36-lowlatency-pae",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-lowlatency"},
             )
             archive.create_deb(
                 "linux-image-3.8.0-0-lowlatency",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-lowlatency"},
             )
             archive.create_deb(
                 "linux-image-3.5.0-18-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-lts-quantal"},
             )
             archive.create_deb(
                 "linux-image-3.5.0-19-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-lts-quantal"},
             )
             archive.create_deb(
@@ -9038,10 +9180,13 @@ class KernelDectionTest(unittest.TestCase):
             archive = gen_fakearchive()
             archive.create_deb(
                 "linux-image-5.0.0-27-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe"},
             )
             archive.create_deb(
-                "linux-image-4.15.0-62-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-4.15.0-62-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
             archive.create_deb(
                 "linux-image-generic-hwe-18.04",
@@ -9050,6 +9195,7 @@ class KernelDectionTest(unittest.TestCase):
             )
             archive.create_deb(
                 "linux-image-5.0.0-20-generic",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-hwe-edge"},
             )
             archive.create_deb(
@@ -9132,15 +9278,21 @@ class KernelDectionTest(unittest.TestCase):
             chroot.add_test_repository()
             archive = gen_fakearchive()
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
@@ -9263,19 +9415,26 @@ class KernelDectionTest(unittest.TestCase):
             chroot.add_test_repository()
             archive = gen_fakearchive()
             archive.create_deb(
-                "linux-image-5.4.0-25-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-25-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.3.0-29-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.3.0-29-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
-                "linux-image-5.4.0-24-generic", extra_tags={"Source": "linux-signed"}
+                "linux-image-5.4.0-24-generic",
+                dependencies={"Provides": "linux-image"},
+                extra_tags={"Source": "linux-signed"},
             )
 
             archive.create_deb(
                 "linux-image-5.6.0-1007-oem",
+                dependencies={"Provides": "linux-image"},
                 extra_tags={"Source": "linux-signed-oem-5.6"},
             )
 
@@ -9432,7 +9591,9 @@ class KernelDectionTest(unittest.TestCase):
             # Images, their HMAC files and headers
             for abi in ("5.15.0-163-fips", "5.15.0-164-fips"):
                 archive.create_deb(
-                    "linux-image-%s" % abi, extra_tags={"Source": "linux-signed-fips"}
+                    "linux-image-%s" % abi,
+                    dependencies={"Provides": "linux-image"},
+                    extra_tags={"Source": "linux-signed-fips"},
                 )
                 archive.create_deb(
                     "linux-image-hmac-%s" % abi,
