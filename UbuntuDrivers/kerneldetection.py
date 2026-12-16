@@ -196,9 +196,7 @@ class KernelDetection(object):
                 for dep_list in candidate.depends_list.get("Depends", []):
                     for dep in dep_list:
                         dep_name = dep.target_pkg.name
-                        if dep_name.startswith(
-                            "linux-image-"
-                        ) and self._provides_linux_image(dep.target_pkg):
+                        if self._provides_linux_image(dep.target_pkg):
                             linux_version = dep_name.replace("linux-image-", "")
                             break
         except KeyError:
