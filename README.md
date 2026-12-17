@@ -17,6 +17,11 @@ useful for integration into installers.
 
 Please see `ubuntu-drivers --help` for details.
 
+When installing prebuilt NVIDIA modules, `ubuntu-drivers install` (including
+`--gpgpu`) also upgrades the installed kernel top-level metapackage when
+upgradable and not held. On image-only installs, the same rule applies to the
+installed image metapackage instead.
+
 ## Python API
 
 The `UbuntuDrivers.detect` Python module provides some functions to detect the

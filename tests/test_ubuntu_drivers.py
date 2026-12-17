@@ -16,6 +16,7 @@ import sys
 import tempfile
 import shutil
 import logging
+import runpy
 
 # from gi.repository import GLib
 from gi.repository import UMockdev
@@ -4744,6 +4745,119 @@ def detect(apt):
             self.assertEqual(linux, 'linux-generic-lts-quantal')
         finally:
             chroot.remove()
+
+
+class KernelMetaUpgradeTest(unittest.TestCase):
+    new_abi = '5.4.0-26-generic'
+    parent = 'linux-lowlatency-hwe-24.04'
+
+    def setUp(self):
+        self.chroot = aptdaemon.test.Chroot()
+        self.addCleanup(self.chroot.remove)
+        self.chroot.setup()
+        self.archive = testarchive.Archive()
+        self.installed = {}
+        self.updated = {}
+        old_image = 'linux-image-5.4.0-25-generic'
+        image = 'linux-image-' + self.new_abi
+        extras = 'linux-modules-extra-' + self.new_abi
+        modules = 'linux-modules-nvidia-450-' + self.new_abi
+        for name, dependencies in (
+            (old_image, {}),
+            ('linux-headers-generic', {}),
+            (extras, {}),
+            (image, {'Suggests': extras}),
+            (modules, {'Depends': image}),
+            ('linux-modules-nvidia-450-generic', {'Depends': modules}),
+            ('nvidia-headless-no-dkms-450', {}),
+        ):
+            deb = self.archive.create_deb(name, dependencies=dependencies, update_index=False)
+            if name in (old_image, 'linux-headers-generic'):
+                self.installed[name] = deb
+        for version in ('1', '2'):
+            for name, depends in (
+                ('linux-image-generic', old_image if version == '1' else '%s, %s' % (image, extras)),
+                (self.parent, 'linux-image-generic (= %s), linux-headers-generic' % version),
+            ):
+                deb = self.archive.create_deb(
+                    name, version=version, dependencies={'Depends': depends}, update_index=False)
+                if version == '1':
+                    self.installed[name] = deb
+                else:
+                    self.updated[name] = deb
+        self.archive.create_deb('nvidia-driver-450', extra_tags={
+            'Modaliases': 'nv(pci:v000010DEd000010C3sv*sd*bc03sc*i*)'})
+        self.chroot.add_repository(self.archive.path, True, False)
+        self.status = os.path.join(self.chroot.path, 'var/lib/dpkg/status')
+        apt_pkg.config.set('Dir::State::status', self.status)
+        self.umockdev = gen_fakehw()
+        env = patch.dict(os.environ, {
+            'UBUNTU_DRIVERS_SYS_DIR': self.umockdev.get_sys_dir(),
+            'UBUNTU_DRIVERS_DETECT_DIR': os.path.join(self.chroot.path, 'detect'),
+        })
+        env.start()
+        self.addCleanup(env.stop)
+        self.addCleanup(UbuntuDrivers.detect.packages_for_modalias.cache_maps.clear)
+        self.tool = runpy.run_path(os.path.join(ROOT_DIR, 'ubuntu-drivers'))
+
+    def _cache(self, held=None):
+        with open(self.status, 'w') as status:
+            for name, deb in self.installed.items():
+                control = subprocess.check_output(['dpkg-deb', '-f', deb], universal_newlines=True)
+                status.write(control)
+                status.write('Status: %s ok installed\n\n' % ('hold' if name == held else 'install'))
+        apt_pkg.init_system()
+        return apt_pkg.Cache(None)
+
+    def test_prebuilt_install_pulls_in_matching_kernel_extras(self):
+        for meta in (self.parent, 'linux-image-generic'):
+            if meta != self.parent:
+                del self.installed[self.parent]
+            cache = self._cache()
+            desktop = UbuntuDrivers.detect.get_desktop_package_list(
+                cache, sys_path=self.umockdev.get_sys_dir(), driver_string='nvidia:450')
+            args = self.tool['Config']()
+            args.driver_string = 'nvidia:450'
+            with patch('subprocess.call', return_value=0) as install:
+                self.assertEqual(self.tool['install_gpgpu'](args), 0)
+            command = install.call_args[0][0]
+            gpgpu = command[command.index('-y') + 1:]
+            for mode, packages, options, driver in (
+                ('desktop', desktop, [], 'nvidia-driver-450'),
+                ('gpgpu', gpgpu, ['--no-install-recommends'], 'nvidia-headless-no-dkms-450'),
+            ):
+                with self.subTest(meta=meta, mode=mode):
+                    self.assertEqual(set(packages), {driver, 'linux-modules-nvidia-450-generic', meta})
+                    result = subprocess.run(
+                        ['apt-get', '--simulate', '--no-install-suggests',
+                         '-o', 'Dir=' + self.chroot.path,
+                         '-o', 'Dir::State::status=' + self.status,
+                         *options, 'install', *packages],
+                        check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                        universal_newlines=True, env={**os.environ, 'LC_ALL': 'C'})
+                    selected = {line.split()[1] for line in result.stdout.splitlines()
+                                if line.startswith('Inst ')}
+                    for prefix in ('linux-image-', 'linux-modules-nvidia-450-', 'linux-modules-extra-'):
+                        self.assertIn(prefix + self.new_abi, selected, result.stdout)
+
+    def test_skip_held_or_unneeded_upgrades(self):
+        modules = 'linux-modules-nvidia-450-generic'
+        for held in (self.parent, 'linux-image-generic'):
+            with self.subTest(held=held):
+                cache = self._cache(held=held)
+                packages = [modules]
+                UbuntuDrivers.detect._include_kernel_image_meta(cache, packages)
+                self.assertEqual(packages, [modules])
+        cache = self._cache()
+        for packages in ([], ['nvidia-dkms-450'], [modules, self.parent]):
+            with self.subTest(packages=packages):
+                expected = packages[:]
+                UbuntuDrivers.detect._include_kernel_image_meta(cache, packages)
+                self.assertEqual(packages, expected)
+        self.installed.update(self.updated)
+        packages = [modules]
+        UbuntuDrivers.detect._include_kernel_image_meta(self._cache(), packages)
+        self.assertEqual(packages, [modules])
 
 
 class ToolTest(unittest.TestCase):
