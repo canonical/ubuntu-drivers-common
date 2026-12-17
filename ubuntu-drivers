@@ -295,6 +295,7 @@ def install_gpgpu(args):
                 to_install.append(modules_package)
                 break
 
+    UbuntuDrivers.detect._include_kernel_image_meta(cache, to_install)
     if not to_install:
         print('All the available drivers are already installed.')
         return 0
