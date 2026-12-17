@@ -67,13 +67,18 @@ class KernelDetection(object):
 
         return flavour
 
+    def _provides_linux_image(self, pkg: apt_pkg.Package) -> bool:
+        """Check if the installed or to be installed version is a kernel image"""
+        ver = pkg.current_ver or self.apt_depcache.get_candidate_ver(pkg)
+        if not ver:
+            return False
+        return any(name == "linux-image" for name, _, _ in ver.provides_list)
+
     def _filter_cache(self, pkg: apt_pkg.Package) -> Optional[str]:
         package_name = pkg.name
         if (
-            package_name.startswith("linux-image")
-            and "extra" not in package_name
-            and (pkg.current_ver or self.apt_depcache.marked_install(pkg))
-        ):
+            pkg.current_ver or self.apt_depcache.marked_install(pkg)
+        ) and self._provides_linux_image(pkg):
             return package_name
         else:
             return None
@@ -85,7 +90,10 @@ class KernelDetection(object):
         version = ""
         prefix = "linux-%s" % ("headers" if target == "headers" else "image")
 
-        pattern = re.compile("linux-image-(?:unsigned-)?(.+)-([0-9]+)-(.+)")
+        # The version has to start with a digit, so that packages like
+        # linux-image-hmac-$version-$flavour (FIPS) are not taken for images
+        pattern = re.compile("linux-image-(?:unsigned-)?([0-9].*)-([0-9]+)-(.+)")
+        abi_pattern = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-[0-9]+")
 
         for package_name in map(self._filter_cache, self.apt_cache.packages):
             if package_name:
@@ -122,6 +130,10 @@ class KernelDetection(object):
                         candidate_pkg = self.apt_cache[candidate]
                         if (
                             candidate.startswith(prefix)
+                            # Metapackage names carry no kernel ABI, unlike
+                            # linux-image-hmac-$version-$flavour (FIPS), which
+                            # also depends on the image
+                            and not abi_pattern.search(candidate)
                             and (
                                 candidate_pkg
                                 and (
@@ -136,7 +148,7 @@ class KernelDetection(object):
                     except KeyError:
                         continue
                 # if we are looking for headers, then we are good
-                if target == "meta":
+                if target == "meta" and metapackage:
                     # Let's get the metapackage
                     reverse_dependencies = [
                         dep.parent_pkg.name
@@ -183,10 +195,11 @@ class KernelDetection(object):
                 self.apt_cache[linux_image_meta]
             )
             if candidate:
-                for dep_list in candidate.depends_list_str.get("Depends"):  # type: ignore[attr-defined]
-                    for dep_name, dep_ver, dep_op in dep_list:
-                        if dep_name.startswith("linux-image"):
-                            linux_version = dep_name.strip().replace("linux-image-", "")
+                for dep_list in candidate.depends_list.get("Depends", []):
+                    for dep in dep_list:
+                        dep_name = dep.target_pkg.name
+                        if self._provides_linux_image(dep.target_pkg):
+                            linux_version = dep_name.replace("linux-image-", "")
                             break
         except KeyError:
             logging.error("No dependencies can be found for %s" % (linux_image_meta))
