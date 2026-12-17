@@ -814,13 +814,13 @@ class PackagesFieldAlreadyInstalledIntegrationTests(unittest.TestCase):
 
 
 class PackagesFieldHeadlessMetapackageIntegrationTests(unittest.TestCase):
-    """End-to-end test of the GPGPU/headless metapackage appearing in
-    gpgpu_packages via gpgpu_install_filter()."""
+    """End-to-end test of the packages in the GPGPU profile."""
 
     @classmethod
     def setUpClass(cls):
         cls._archive = gen_fakearchive()
         cls._archive.create_deb("nvidia-headless-no-dkms-450")
+        cls._archive.create_deb("nvidia-utils-450")
         cls._chroot = _AptChroot()
         cls._chroot.setup(cls._archive)
 
@@ -842,7 +842,7 @@ class PackagesFieldHeadlessMetapackageIntegrationTests(unittest.TestCase):
         else:
             os.environ["UBUNTU_DRIVERS_DETECT_DIR"] = self._old_detect_dir
 
-    def test_gpgpu_packages_includes_headless_metapackage(self):
+    def test_gpgpu_packages_includes_headless_metapackage_and_utils(self):
         with patch.object(drivers_service, "sys_path", self._umockdev.get_sys_dir()):
             result = _call_build_drivers()
 
@@ -851,7 +851,13 @@ class PackagesFieldHeadlessMetapackageIntegrationTests(unittest.TestCase):
 
         self.assertEqual(
             sorted(by_name["nvidia-driver-450"]["gpgpu_packages"]),
-            sorted(["nvidia-headless-no-dkms-450", "nvidia-driver-450"]),
+            sorted(
+                [
+                    "nvidia-headless-no-dkms-450",
+                    "nvidia-driver-450",
+                    "nvidia-utils-450",
+                ]
+            ),
         )
         # The desktop profile is unaffected: it does not use the headless
         # metapackage.

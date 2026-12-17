@@ -1736,6 +1736,22 @@ def _sort_packages_by_preference(
     )
 
 
+def _get_nvidia_utils_package(
+    cache: apt_pkg.Cache, depcache: apt_pkg.DepCache, pkg_name: str
+) -> Optional[str]:
+    nvidia_info = NvidiaPkgNameInfo(pkg_name)
+    if not nvidia_info.is_valid or nvidia_info.has_obsolete_name_scheme():
+        return None
+
+    flavour = nvidia_info.get_flavour().removesuffix("-open")
+    utils = f"nvidia-utils-{flavour}"
+    if utils in cache:
+        candidate = depcache.get_candidate_ver(cache[utils])
+        if candidate and candidate.arch in ("all", get_apt_arch()):
+            return utils
+    return None
+
+
 def _build_installation_list(
     cache: apt_pkg.Cache,
     sorted_packages: List[Tuple[str, PackageInfo]],
@@ -1799,9 +1815,10 @@ def _build_installation_list(
             if any(pkg.startswith("nvidia-driver-") for pkg in to_install):
                 continue
 
+        utils = _get_nvidia_utils_package(cache, depcache, p) if gpgpu else None
         if candidate:
             if filter_installed and cache[candidate].current_ver:
-                to_install = []
+                to_install = [utils] if utils else []
                 driver_found = True
                 continue
             else:
@@ -1825,8 +1842,6 @@ def _build_installation_list(
                     to_install.remove(candidate)
                 continue
             # Only remove the base package if using --gpgpu
-            # (since that is a headless install, whereas we want utils
-            #  on desktop)
             if p in to_install and gpgpu:
                 to_install.remove(p)
             to_install.append(modules_package)
@@ -1838,7 +1853,9 @@ def _build_installation_list(
                 if p in to_install and gpgpu:
                     to_install.remove(p)
             driver_found = True
-            continue
+
+        if utils and utils not in to_install:
+            to_install.append(utils)
 
     return to_install
 

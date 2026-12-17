@@ -7124,6 +7124,71 @@ exec /sbin/modinfo "$@"
             set(["nvidia-driver-470"]),
         )
 
+    def test_gpgpu_install_includes_nvidia_utils(self):
+        driver = "nvidia-driver-580-server-open"
+        headless = "nvidia-headless-no-dkms-580-server-open"
+        modules = "linux-modules-nvidia-580-server-open-generic"
+        dkms = "nvidia-dkms-580-server-open"
+        utils = "nvidia-utils-580-server"
+        packages = {driver: {"metapackage": headless, "recommended": True}}
+
+        chroot = aptdaemon.test.Chroot()
+        try:
+            chroot.setup()
+            archive = gen_fakearchive()
+            archive.create_deb(driver)
+            headless_deb = archive.create_deb(headless)
+            modules_deb = archive.create_deb(modules)
+            archive.create_deb(dkms)
+            utils_deb = archive.create_deb(utils)
+            archive.create_deb("nvidia-utils-580")
+            chroot.add_repository(archive.path, True, False)
+            apt_pkg.init_config()
+            dpkg_status = os.path.join(chroot.path, "var", "lib", "dpkg", "status")
+            apt_pkg.config.set("Dir::State::status", dpkg_status)
+            apt_pkg.init_system()
+            cache = apt_pkg.Cache(None)
+            self.assertIn(utils, cache)
+
+            install_filter = UbuntuDrivers.detect.gpgpu_install_filter
+            with self.subTest("DKMS not allowed"), patch.object(
+                UbuntuDrivers.detect, "get_linux_modules_metapackage", return_value=dkms
+            ):
+                self.assertEqual(install_filter(cache, False, packages, ""), [])
+
+            with patch.object(
+                UbuntuDrivers.detect,
+                "get_linux_modules_metapackage",
+                return_value=modules,
+            ):
+                expected = [headless, modules, utils]
+                for requested in ("", "nvidia:580-server-open"):
+                    with self.subTest("fresh install", requested=requested):
+                        self.assertCountEqual(
+                            install_filter(cache, False, packages, requested), expected
+                        )
+
+                chroot.install_debfile(headless_deb)
+                chroot.install_debfile(modules_deb)
+                with self.subTest("missing utility on rerun"):
+                    self.assertEqual(
+                        install_filter(apt_pkg.Cache(None), False, packages, ""),
+                        [utils],
+                    )
+
+                chroot.install_debfile(utils_deb)
+                cache = apt_pkg.Cache(None)
+                with self.subTest("complete install"):
+                    self.assertEqual(install_filter(cache, False, packages, ""), [])
+                    self.assertCountEqual(
+                        install_filter(
+                            cache, False, packages, "", filter_installed=False
+                        ),
+                        expected,
+                    )
+        finally:
+            chroot.remove()
+
     def test_already_installed_filter_filter_installed_false(self):
         """already_installed_filter(filter_installed=False) must not wipe
         the install list to [] just because the metapackage is already
