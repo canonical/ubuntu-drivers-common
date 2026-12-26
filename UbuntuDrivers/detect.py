@@ -249,15 +249,16 @@ def get_apt_arch() -> str:
     return system_architecture
 
 
-def system_modaliases(sys_path: Optional[str] = None) -> Dict[str, str]:
-    """Get modaliases present in the system.
+def _system_modalias_paths(sys_path: Optional[str] = None) -> Dict[str, List[str]]:
+    """Get modaliases present in the system, with all devices that have them.
 
     This ignores devices whose drivers are statically built into the kernel, as
     you cannot replace them with other driver packages anyway.
 
-    Return a modalias → sysfs path map.
+    Return a modalias → list of sysfs paths map. Identical devices share the
+    same modalias, so there can be more than one path.
     """
-    aliases = {}
+    aliases: Dict[str, List[str]] = {}
     devices = f"{sys_path}/devices" if sys_path else "/sys/devices"
     for path, dirs, files in os.walk(devices):
         modalias = None
@@ -292,9 +293,22 @@ def system_modaliases(sys_path: Optional[str] = None) -> Dict[str, str]:
             # logging.debug('system_modaliases(): ignoring device %s which has no module (built into kernel)', path)
             continue
 
-        aliases[modalias] = path
+        aliases.setdefault(modalias, []).append(path)
 
     return aliases
+
+
+def system_modaliases(sys_path: Optional[str] = None) -> Dict[str, str]:
+    """Get modaliases present in the system.
+
+    This ignores devices whose drivers are statically built into the kernel, as
+    you cannot replace them with other driver packages anyway.
+
+    Return a modalias → sysfs path map.
+    """
+    return {
+        alias: paths[-1] for alias, paths in _system_modalias_paths(sys_path).items()
+    }
 
 
 def dmidecode_aliases() -> Dict[str, str]:
@@ -1476,6 +1490,34 @@ def system_gpgpu_driver_packages(
     return packages
 
 
+def _gpu_driver_packages(
+    apt_cache: apt_pkg.Cache, sys_path: Optional[str] = None
+) -> Dict[str, Dict[str, Any]]:
+    """Get the driver packages which match each GPU.
+
+    system_driver_packages() only remembers one device per package, so it cannot
+    tell when a package applies to several GPUs.
+
+    OEM metapackages are ignored, as they apply to a machine and not to a GPU.
+
+    Return a sysfs path → {'modalias': 'pci:...', 'packages': set of names} map.
+    """
+    gpus: Dict[str, Dict[str, Any]] = {}
+    modalias_map = apt_cache_modalias_map(apt_cache)
+    for alias, paths in _system_modalias_paths(sys_path).items():
+        # PCI base class 03: display controllers
+        if not re.match(r"pci:.*bc03sc", alias):
+            continue
+        names = {
+            p.name
+            for p in packages_for_modalias(apt_cache, alias, modalias_map=modalias_map)
+            if not fnmatch.fnmatch(p.name, "oem-*-meta")
+        }
+        for path in paths:
+            gpus[path] = {"modalias": alias, "packages": names}
+    return gpus
+
+
 def system_device_drivers(
     apt_cache: Optional[apt_pkg.Cache] = None,
     sys_path: Optional[str] = None,
@@ -1568,6 +1610,28 @@ def system_device_drivers(
             drivers[pkg]["support"] = pkginfo["support"]
         if "open_preferred" in pkginfo:
             drivers[pkg]["open_preferred"] = pkginfo["open_preferred"]
+
+    # A driver package can apply to several GPUs, but system_driver_packages()
+    # only assigns it to one of them; add it to the others as well (LP: #2194250)
+    gpus = _gpu_driver_packages(apt_cache, sys_path)
+    known_drivers = {
+        pkg: (path, pkginfo)
+        for path, info in result.items()
+        if path in gpus
+        for pkg, pkginfo in info["drivers"].items()
+    }
+    for path, gpu in gpus.items():
+        for pkg, (known_path, pkginfo) in known_drivers.items():
+            if path == known_path or pkg not in gpu["packages"]:
+                continue
+            if path not in result:
+                result[path] = {"modalias": gpu["modalias"], "drivers": {}}
+                vendor, model = _get_db_name(path, gpu["modalias"])
+                if vendor is not None:
+                    result[path]["vendor"] = vendor
+                if model is not None:
+                    result[path]["model"] = model
+            result[path]["drivers"][pkg] = pkginfo.copy()
 
     # now determine the manual_install device flag: this is true iff all driver
     # packages are "manually installed"

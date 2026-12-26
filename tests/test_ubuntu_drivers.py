@@ -6920,6 +6920,72 @@ Description: broken \xeb encoding
             len(graphics_dict["drivers"]), 5, list(graphics_dict["drivers"].keys())
         )
 
+    def _multi_gpu_device_drivers(self, gpus):
+        """Run system_device_drivers() for a system with the given GPUs
+
+        gpus maps device names to modaliases.
+        """
+        testbed = UMockdev.Testbed.new()
+        for name, modalias in gpus.items():
+            testbed.add_device("pci", name, None, ["modalias", modalias], [])
+
+        chroot = aptdaemon.test.Chroot()
+        try:
+            chroot.setup()
+            chroot.add_test_repository()
+            archive = testarchive.Archive()
+            both = "nv(%s, %s)" % (modalias_nv, modalias_nv_2)
+            archive.create_deb("nvidia-driver-450", extra_tags={"Modaliases": both})
+            archive.create_deb(
+                "nvidia-driver-440",
+                extra_tags={"Modaliases": "nv(%s)" % modalias_nv},
+            )
+            archive.create_deb("oem-lemon-meta", extra_tags={"Modaliases": both})
+            chroot.add_repository(archive.path, True, False)
+            dpkg_status = os.path.abspath(
+                os.path.join(chroot.path, "var", "lib", "dpkg", "status")
+            )
+            apt_pkg.config.set("Dir::State::status", dpkg_status)
+            apt_pkg.init_system()
+            cache = apt_pkg.Cache(None)
+            res = UbuntuDrivers.detect.system_device_drivers(
+                cache, sys_path=testbed.get_sys_dir()
+            )
+        finally:
+            chroot.remove()
+        return {os.path.basename(path): info for path, info in res.items()}
+
+    def test_system_device_drivers_multiple_gpus(self):
+        """system_device_drivers() lists shared drivers for all GPUs (LP: #2194250)"""
+
+        res = self._multi_gpu_device_drivers(
+            {"gpu_a": modalias_nv, "gpu_b": modalias_nv_2}
+        )
+        self.assertEqual(set(res), {"gpu_a", "gpu_b"})
+        self.assertEqual(res["gpu_a"]["modalias"], modalias_nv)
+        self.assertEqual(res["gpu_b"]["modalias"], modalias_nv_2)
+        for gpu in res.values():
+            self.assertTrue(gpu["drivers"]["nvidia-driver-450"]["recommended"])
+            self.assertIn("xserver-xorg-video-nouveau", gpu["drivers"])
+        # only matches one of them
+        self.assertIn("nvidia-driver-440", res["gpu_a"]["drivers"])
+        self.assertNotIn("nvidia-driver-440", res["gpu_b"]["drivers"])
+        # OEM metapackages belong to the machine, do not repeat them
+        self.assertEqual(
+            len([gpu for gpu in res.values() if "oem-lemon-meta" in gpu["drivers"]]),
+            1,
+        )
+
+    def test_system_device_drivers_identical_gpus(self):
+        """system_device_drivers() lists all of several identical GPUs"""
+
+        res = self._multi_gpu_device_drivers(
+            {"gpu_a": modalias_nv_2, "gpu_b": modalias_nv_2}
+        )
+        self.assertEqual(set(res), {"gpu_a", "gpu_b"})
+        for gpu in res.values():
+            self.assertIn("nvidia-driver-450", gpu["drivers"])
+
     def test_system_device_drivers_detect_plugins(self):
         """system_device_drivers() includes custom detection plugins"""
 
